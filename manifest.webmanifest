@@ -1,0 +1,10 @@
+{
+  "name": "Device Analyzer",
+  "short_name": "Device Analyzer",
+  "description": "Hardware and system information. Created by Vidd N. Shiroha.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f7f8",
+  "theme_color": "#f5f7f8",
+  "icons": []
+}

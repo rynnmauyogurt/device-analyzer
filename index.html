@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f7f8"><title>Device Analyzer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light;--bg:#f5f7f8;--card:#fff;--ink:#172126;--muted:#718087;--line:#e5eaec;--accent:#137c68;--soft:#e8f4f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:25px 20px 17px;max-width:900px;margin:auto}header small{color:var(--accent);font-weight:800;letter-spacing:2px}h1{font-size:25px;margin:7px 0 4px}p{margin:0;color:var(--muted)}main{max-width:900px;margin:auto;padding:0 16px 40px}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}.hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.pill{font-size:11px;background:var(--soft);color:var(--accent);padding:6px 10px;border-radius:99px;font-weight:700}.device{font-size:22px;font-weight:750;margin-top:14px}.sub{font-size:13px;color:var(--muted);margin-top:4px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px;min-width:0}.card h2{font-size:14px;margin:0 0 12px}.metric{padding:9px 0;border-top:1px solid var(--line)}.metric:first-of-type{border-top:0}.k{font-size:11px;color:var(--muted)}.v{font-size:14px;font-weight:650;overflow-wrap:anywhere;margin-top:3px}.status{font-size:11px;color:var(--accent);font-weight:700;margin-left:5px}.wide{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 14px;border-radius:12px;font-weight:700}button.primary{background:var(--accent);border-color:var(--accent);color:white}.note{font-size:12px;line-height:1.5;color:var(--muted);margin-top:14px}.bar{height:7px;background:#edf1f2;border-radius:10px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--accent);width:0}.footer{text-align:center;color:var(--muted);font-size:11px;padding:24px}
+@media(min-width:650px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.wide{grid-column:span 2}}
+</style></head>
+<body>
+<header><small>DEVICE ANALYZER</small><h1>Device Analyzer</h1><p>Informasi perangkat, sistem, dan sensor.</p>
+<div style="margin-top:10px;font-size:12px;color:#718087">Created by <b style="color:#137c68">Vidd N. Shiroha</b> · Owner &amp; Developer</div></header>
+<main>
+<section class="hero"><div class="hero-top"><b>Ringkasan perangkat</b><span class="pill" id="source">MENDETEKSI</span></div><div class="device" id="deviceName">Memindai perangkat…</div><div class="sub" id="deviceSub">Mengambil informasi yang tersedia</div><div class="actions"><button class="primary" onclick="scan()">Pindai ulang</button><button onclick="exportData()">Ekspor JSON</button></div></section>
+<div class="grid" id="cards"></div>
+<p class="note">Label <b>Aktual</b> berarti dibaca langsung dari API perangkat. <b>Browser</b> berarti informasi yang disediakan browser dan dapat dibatasi. <b>Tidak tersedia</b> berarti sistem tidak memberikan datanya. Aplikasi ini tidak menebak spesifikasi yang tidak bisa dibaca. Sensor suhu CPU/GPU dapat tidak muncul jika kernel membatasi aksesnya.</p>
+<section class="card wide" style="margin-top:14px;text-align:center">
+<h2>About this application</h2>
+<div style="font-size:19px;font-weight:800">Device Analyzer</div>
+<div class="sub">Created by <b style="color:#137c68">Vidd N. Shiroha</b></div>
+<div class="sub">Owner &amp; Developer</div>
+</section>
+<div class="footer">DEVICE ANALYZER · CREATED BY VIDD N. SHIROHA · PRIVACY FIRST</div>
+</main>
+<script>
+let lastData={};
+const esc=s=>String(s??"—").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function metric(k,v,source="Browser"){return `<div class="metric"><div class="k">${esc(k)} <span class="status">${esc(source)}</span></div><div class="v">${esc(v)}</div></div>`}
+function card(title,rows,wide=false){return `<section class="card ${wide?'wide':''}"><h2>${title}</h2>${rows.join("")}</section>`}
+async function scan(){
+ const d={time:new Date().toISOString(),mode:"web",device:{},cpu:{},memory:{},display:{},network:{},battery:{},storage:{},sensors:"Tidak tersedia di browser"};
+ const ua=navigator.userAgent; d.device={userAgent:ua,platform:navigator.userAgentData?.platform||navigator.platform||"Tidak tersedia",language:navigator.language,cores:navigator.hardwareConcurrency||"Tidak tersedia",touchPoints:navigator.maxTouchPoints};
+ if(navigator.userAgentData?.getHighEntropyValues){try{Object.assign(d.device,await navigator.userAgentData.getHighEntropyValues(["model","platformVersion","architecture","bitness","wow64"]));}catch{}}
+ d.memory={deviceMemoryGB:navigator.deviceMemory||"Tidak tersedia",note:"Browser hanya membuka perkiraan RAM, bukan total RAM fisik."};
+ d.display={width:screen.width,height:screen.height,pixelRatio:devicePixelRatio,colorDepth:screen.colorDepth,orientation:screen.orientation?.type||"Tidak tersedia",refreshRate:"Tidak diekspos secara andal oleh browser"};
+ d.network={online:navigator.onLine,connection:navigator.connection?.effectiveType||"Tidak tersedia",downlinkMbps:navigator.connection?.downlink??"Tidak tersedia",rttMs:navigator.connection?.rtt??"Tidak tersedia"};
+ try{if(navigator.getBattery){let b=await navigator.getBattery();d.battery={level:Math.round(b.level*100)+"%",charging:b.charging?"Ya":"Tidak",chargingTime:b.chargingTime,dischargingTime:b.dischargingTime};}else d.battery={status:"API baterai tidak didukung browser"};}catch(e){d.battery={status:"Dibatasi browser"}}
+ try{if(navigator.storage?.estimate){let s=await navigator.storage.estimate();d.storage={quotaBytes:s.quota,usageBytes:s.usage,quotaGB:s.quota?(s.quota/1e9).toFixed(2)+" GB":"Tidak tersedia",usageGB:s.usage?(s.usage/1e9).toFixed(2)+" GB":"Tidak tersedia",note:"Kapasitas penyimpanan origin/browser, bukan total storage HP."};}}catch{}
+ if(window.AndroidDevice){try{let n=JSON.parse(AndroidDevice.getDeviceInfo());Object.assign(d,n);d.mode="android-native";}catch(e){d.nativeError=String(e)}}
+ lastData=d;render(d);
+}
+function render(d){
+ const dev=d.device||{},cpu=d.cpu||{},mem=d.memory||{},disp=d.display||{},bat=d.battery||{},stor=d.storage||{},net=d.network||{};
+ document.getElementById("deviceName").textContent=dev.model||dev.device||dev.product||dev.userAgentData?.model||"Perangkat tidak dikenali";
+ document.getElementById("deviceSub").textContent=[dev.manufacturer,dev.brand,dev.androidVersion?("Android "+dev.androidVersion):null,dev.model].filter(Boolean).join(" · ")||dev.platform||"Informasi browser";
+ document.getElementById("source").textContent=d.mode==="android-native"?"ANDROID NATIVE":"MODE WEB";
+ let c=[];
+ c.push(card("Perangkat",[
+ metric("Model",dev.model||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Merek",dev.manufacturer||dev.brand||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Perangkat / produk",[dev.device,dev.product].filter(Boolean).join(" / ")||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Android",dev.androidVersion||dev.osVersion||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Build",dev.buildId||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser")
+ ]));
+ c.push(card("CPU",[
+ metric("Chipset / SoC",cpu.chipset||cpu.socModel||"Belum teridentifikasi",d.mode==="android-native"?"Deteksi native":"Browser"),
+ metric("Platform SoC",cpu.platform||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Prosesor",cpu.cpuInfo||cpu.hardware||cpu.name||"Tidak diekspos"),
+ metric("ABI",cpu.abi||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Jumlah core",cpu.cores||dev.cores||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Frekuensi per-core",Array.isArray(cpu.frequencies)&&cpu.frequencies.length?cpu.frequencies.map(x=>"Core "+x.core+": "+Number(x.currentMHz).toFixed(0)+" MHz").join(" · "):"Tidak tersedia","Kernel sysfs")
+ ]));
+ c.push(card("Memori",[
+ metric("RAM total",mem.total||((mem.deviceMemoryGB!=="Tidak tersedia"&&mem.deviceMemoryGB)?mem.deviceMemoryGB+" GB (perkiraan)":"Tidak tersedia"),d.mode==="android-native"?"Aktual":"Browser"),
+ metric("RAM tersedia",mem.available||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("RAM terpakai",mem.used||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Heap aplikasi",mem.heap||"Tidak tersedia")
+ ]));
+ c.push(card("Layar",[
+ metric("Resolusi",disp.realResolution||`${disp.width||"—"} × ${disp.height||"—"}`,d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Refresh rate",disp.refreshRateHz?disp.refreshRateHz+" Hz":disp.refreshRate||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Density",disp.density||disp.pixelRatio||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Orientasi",disp.orientation||"Tidak tersedia")
+ ]));
+ c.push(card("Suhu perangkat", [
+ metric("CPU",d.thermal?.cpuTemperature||"Tidak tersedia",d.mode==="android-native"?"Thermal zone":"Browser"),
+ metric("GPU",d.thermal?.gpuTemperature||"Tidak tersedia",d.mode==="android-native"?"Thermal zone":"Browser"),
+ metric("Permukaan / skin",d.thermal?.skinTemperature||"Tidak tersedia",d.mode==="android-native"?"Thermal zone":"Browser"),
+ metric("Baterai",d.thermal?.batteryTemperature!=="Tidak tersedia"&&d.thermal?.batteryTemperature!=null?d.thermal.batteryTemperature+" °C":"Tidak tersedia",d.mode==="android-native"?"Battery Intent":"Browser"),
+ metric("Catatan",d.thermal?.note||"Sensor thermal tergantung vendor/kernel")
+ ],true));
+ c.push(card("Baterai",[
+ metric("Level",bat.level||bat.status||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Status",bat.status||bat.charging||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Suhu",bat.temperatureC!=null?bat.temperatureC+" °C":"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Tegangan",bat.voltageMv!=null?bat.voltageMv+" mV":"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Kesehatan",bat.health||"Tidak diekspos Android")
+ ]));
+ c.push(card("Penyimpanan",[
+ metric("Total",stor.total||stor.quotaGB||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Terpakai",stor.used||stor.usageGB||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Tersedia",stor.available||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Catatan",stor.note||"—")
+ ]));
+ c.push(card("Grafis & sistem",[
+ metric("GPU",d.gpu?.renderer||"Tidak diekspos"),
+ metric("OpenGL",d.gpu?.openGL||"Tidak tersedia"),
+ metric("Kernel",d.system?.kernel||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser"),
+ metric("Fingerprint",d.system?.fingerprint||"Tidak tersedia",d.mode==="android-native"?"Aktual":"Browser")
+ ]));
+ c.push(card("Jaringan",[
+ metric("Status internet",net.online===true?"Online":net.online===false?"Offline":"Tidak tersedia"),
+ metric("Tipe koneksi",net.connection||net.type||"Tidak tersedia"),
+ metric("Downlink",net.downlinkMbps!=="Tidak tersedia"&&net.downlinkMbps!=null?net.downlinkMbps+" Mbps":"Tidak tersedia"),
+ metric("Latency",net.rttMs!=="Tidak tersedia"&&net.rttMs!=null?net.rttMs+" ms":"Tidak tersedia")
+ ]));
+ const sensors=d.sensorsList||[];
+ c.push(card("Sensor",sensors.length?sensors.map(s=>metric(s.name,s.vendor+" · "+s.version+" · "+s.power+" mA")):[metric("Status",typeof d.sensors==="string"?d.sensors:"Tidak tersedia")],true));
+ document.getElementById("cards").innerHTML=c.join("");
+}
+function exportData(){const b=new Blob([JSON.stringify(lastData,null,2)],{type:"application/json"});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download="vidd-device-report.json";a.click();URL.revokeObjectURL(u)}
+scan();
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script></body></html>
