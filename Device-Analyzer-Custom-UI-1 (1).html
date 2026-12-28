@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef3fb">
+<title>Device Analyzer — Vidd</title>
+<style>
+:root{
+  --bg:#edf2fa;--surface:rgba(255,255,255,.62);--surface2:rgba(255,255,255,.82);
+  --text:#182235;--muted:#718096;--line:rgba(255,255,255,.72);--accent:#4778ee;
+  --accent2:#8b5cf6;--shadow:0 18px 48px rgba(38,55,90,.10);--blur:22px;--radius:24px;
+  --font:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--font);transition:background .25s,color .25s}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 8% 4%,color-mix(in srgb,var(--accent) 20%,transparent),transparent 32%),radial-gradient(circle at 92% 24%,color-mix(in srgb,var(--accent2) 16%,transparent),transparent 30%)}
+button,input{font:inherit}.app{width:min(1120px,100% - 28px);margin:0 auto;padding:26px 0 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;font-weight:900;box-shadow:0 8px 24px color-mix(in srgb,var(--accent) 30%,transparent)}
+h1{font-size:clamp(22px,4vw,30px);letter-spacing:-.8px;margin:0}.sub{font-size:12px;color:var(--muted);margin-top:3px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:10px 14px;border-radius:14px;cursor:pointer;backdrop-filter:blur(var(--blur));box-shadow:var(--shadow);font-weight:650;font-size:13px}.btn.primary{background:var(--accent);color:white;border-color:transparent}.btn:active{transform:scale(.98)}
+.hero,.panel,.stat,.device-card{background:var(--surface);border:1px solid var(--line);backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));box-shadow:var(--shadow);border-radius:var(--radius)}
+.hero{padding:24px;display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:16px;overflow:hidden;position:relative}.hero:after{content:"";position:absolute;width:190px;height:190px;border-radius:50%;right:-55px;top:-85px;background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--accent);font-weight:800}.hero h2{font-size:clamp(23px,5vw,36px);margin:7px 0 6px;letter-spacing:-1px}.hero p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}.scan-state{font-size:12px;color:var(--muted);margin-top:12px}.hero-buttons{display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:1}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.panel{padding:18px;min-width:0}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}.panel h3{font-size:14px;margin:0;letter-spacing:-.2px}.tag{font-size:10px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);padding:5px 8px;border-radius:99px;font-weight:800}
+.overview{grid-column:1/-1}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{padding:14px;border-radius:18px;box-shadow:none}.stat small{display:block;color:var(--muted);font-size:11px}.stat strong{display:block;font-size:17px;margin-top:5px;overflow-wrap:anywhere}
+.rows{display:grid;gap:0}.item{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--text) 9%,transparent);font-size:12px}.item:last-child{border-bottom:0}.item span:first-child{color:var(--muted)}.item b{text-align:right;max-width:62%;overflow-wrap:anywhere;font-weight:650}
+.search{width:100%;border:1px solid var(--line);background:var(--surface2);color:var(--text);border-radius:14px;padding:12px 14px;outline:none;margin:0 0 14px}.search:focus{border-color:var(--accent)}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:24px 0 0;line-height:1.7}footer b{color:var(--text)}
+/* Theme selector */
+.drawer-backdrop{position:fixed;inset:0;background:rgba(10,16,30,.38);z-index:20;opacity:0;pointer-events:none;transition:.2s}.drawer-backdrop.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;z-index:21;right:0;top:0;height:100dvh;width:min(420px,92vw);padding:22px;background:var(--bg);color:var(--text);box-shadow:-20px 0 60px rgba(0,0,0,.2);transform:translateX(105%);transition:transform .25s;overflow:auto}.drawer.show{transform:none}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.drawer h2{font-size:20px;margin:0}.drawer p{font-size:12px;color:var(--muted);line-height:1.5;margin:6px 0 18px}
+.theme-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}.theme-option{border:1px solid color-mix(in srgb,var(--text) 12%,transparent);background:var(--surface);color:var(--text);border-radius:17px;padding:10px;text-align:left;cursor:pointer}.theme-option.active{outline:2px solid var(--accent);border-color:transparent}.swatches{display:flex;gap:5px;margin-bottom:9px}.swatches i{width:24px;height:24px;border-radius:8px;display:block;border:1px solid #0001}.theme-option b{font-size:12px;display:block}.theme-option small{font-size:10px;color:var(--muted)}
+.custom{margin-top:20px;padding-top:16px;border-top:1px solid color-mix(in srgb,var(--text) 12%,transparent)}.control{margin:14px 0}.control label{display:flex;justify-content:space-between;font-size:12px;font-weight:650;margin-bottom:8px}.control input[type=range]{width:100%;accent-color:var(--accent)}.control select{width:100%;padding:10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--text) 14%,transparent);background:var(--surface);color:var(--text)}
+.notice{font-size:11px;color:var(--muted);line-height:1.5;margin-top:14px}
+body[data-theme="midnight"]{--bg:#080d18;--surface:rgba(20,29,47,.76);--surface2:rgba(17,25,42,.9);--text:#eef4ff;--muted:#9aa9c2;--line:rgba(255,255,255,.09);--accent:#5da8ff;--accent2:#7c5cff;--shadow:0 18px 48px rgba(0,0,0,.28)}
+body[data-theme="mono"]{--bg:#e9e9e9;--surface:rgba(255,255,255,.78);--surface2:#fff;--text:#111;--muted:#666;--line:rgba(0,0,0,.08);--accent:#111;--accent2:#777;--shadow:0 12px 32px rgba(0,0,0,.07)}
+body[data-theme="cyber"]{--bg:#090a16;--surface:rgba(21,20,45,.78);--surface2:rgba(18,17,38,.94);--text:#f5f1ff;--muted:#aaa2c9;--line:rgba(155,110,255,.2);--accent:#00e5ff;--accent2:#ff3bd4;--shadow:0 0 28px rgba(0,229,255,.08)}
+body[data-theme="pastel"]{--bg:#f8eff6;--surface:rgba(255,255,255,.7);--surface2:#fff9fd;--text:#392d42;--muted:#927f99;--line:rgba(255,255,255,.85);--accent:#d46aa5;--accent2:#8f83e8;--shadow:0 16px 42px rgba(140,90,130,.12)}
+body[data-theme="material"]{--bg:#f1f3f8;--surface:#fff;--surface2:#fff;--text:#202938;--muted:#687385;--line:#e1e6ee;--accent:#3569d4;--accent2:#6487e8;--shadow:0 5px 18px rgba(30,50,80,.08);--radius:18px;--blur:0px}
+body[data-theme="forest"]{--bg:#eaf1eb;--surface:rgba(255,255,255,.7);--surface2:#fafffa;--text:#1d3328;--muted:#6c8275;--line:rgba(255,255,255,.8);--accent:#287a55;--accent2:#91a94a;--shadow:0 16px 40px rgba(30,75,48,.1)}
+body[data-theme="glass"]{--bg:#e8f0f8;--surface:rgba(255,255,255,.42);--surface2:rgba(255,255,255,.66);--text:#1c2a3c;--muted:#6e8196;--line:rgba(255,255,255,.78);--accent:#3986c9;--accent2:#8a73d6;--shadow:0 22px 55px rgba(45,75,110,.13);--blur:30px;--radius:28px}
+
+body[data-theme="comic"]{
+ --bg:#fff1c9;--surface:#fffdf4;--surface2:#ffffff;--text:#171717;--muted:#4b4b4b;
+ --line:#171717;--accent:#ffca28;--accent2:#ff5b35;--shadow:6px 6px 0 #171717;
+ --blur:0px;--radius:10px;
+ background-image:radial-gradient(#171717 1px,transparent 1.5px);
+ background-size:9px 9px;
+}
+body[data-theme="comic"]:before{
+ background:linear-gradient(135deg,transparent 0 47%,rgba(255,91,53,.10) 47% 53%,transparent 53%),
+ radial-gradient(circle at 10% 8%,rgba(255,202,40,.55),transparent 27%);
+}
+body[data-theme="comic"] .logo,
+body[data-theme="comic"] .btn.primary{
+ background:#ffca28;color:#171717;border:3px solid #171717;
+ box-shadow:4px 4px 0 #171717;border-radius:9px;
+}
+body[data-theme="comic"] .hero,
+body[data-theme="comic"] .panel,
+body[data-theme="comic"] .stat,
+body[data-theme="comic"] .device-card{
+ border:3px solid #171717;backdrop-filter:none;-webkit-backdrop-filter:none;
+ box-shadow:6px 6px 0 #171717;border-radius:10px;
+}
+body[data-theme="comic"] .hero{background:#fffdf4}
+body[data-theme="comic"] .hero:after{background:#ffcf32;border:3px solid #171717}
+body[data-theme="comic"] .eyebrow,
+body[data-theme="comic"] .tag{color:#171717}
+body[data-theme="comic"] .tag{background:#ffcf32;border:2px solid #171717;border-radius:5px}
+body[data-theme="comic"] .item{border-bottom:2px dashed #777}
+body[data-theme="comic"] .search{
+ border:3px solid #171717;border-radius:8px;box-shadow:4px 4px 0 #171717;
+ background:#fff;color:#171717;
+}
+body[data-theme="comic"] .btn{
+ border:3px solid #171717;border-radius:8px;box-shadow:4px 4px 0 #171717;
+ background:#fffdf4;color:#171717;backdrop-filter:none;
+}
+body[data-theme="comic"] .btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #171717}
+body[data-theme="comic"] .drawer{
+ background:#fff1c9;border-left:4px solid #171717;
+}
+body[data-theme="comic"] .theme-option{
+ border:3px solid #171717;border-radius:8px;box-shadow:3px 3px 0 #171717;
+ background:#fffdf4;
+}
+body[data-theme="comic"] .theme-option.active{outline:3px solid #ff5b35;outline-offset:2px}
+body[data-theme="comic"] .stat{background:#fff}
+body[data-theme="comic"] footer b{background:#ffcf32;padding:2px 5px;border:2px solid #171717}
+
+@media(max-width:680px){.app{width:calc(100% - 22px);padding-top:16px}.top{align-items:flex-start}.top-actions .btn{padding:9px 10px}.hero{display:block;padding:20px}.hero-buttons{margin-top:16px}.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.overview{grid-column:auto}.panel{padding:16px}}
+</style>
+</head>
+<body data-theme="ios">
+<main class="app">
+<header class="top">
+  <div class="brand"><div class="logo">DA</div><div><h1>Device Analyzer</h1><div class="sub">Device information & diagnostics</div></div></div>
+  <div class="top-actions"><button class="btn" id="themeBtn">✦ Customize UI</button><button class="btn" id="exportBtn">Export JSON</button></div>
+</header>
+<section class="hero">
+ <div><div class="eyebrow">DEVICE OVERVIEW</div><h2 id="deviceTitle">Your device</h2><p id="deviceSubtitle">Ringkasan informasi perangkat yang tersedia di browser.</p><div class="scan-state" id="scanState">● Ready to scan</div></div>
+ <div class="hero-buttons"><button class="btn primary" id="scanBtn">↻ Scan device</button></div>
+</section>
+<section class="panel overview">
+ <div class="panel-head"><h3>Quick overview</h3><span class="tag" id="sourceTag">LIVE DATA</span></div>
+ <div class="stats">
+  <div class="stat"><small>Platform</small><strong id="sPlatform">—</strong></div>
+  <div class="stat"><small>CPU threads</small><strong id="sCpu">—</strong></div>
+  <div class="stat"><small>Memory estimate</small><strong id="sRam">—</strong></div>
+  <div class="stat"><small>Screen</small><strong id="sScreen">—</strong></div>
+ </div>
+</section>
+<input class="search" id="searchInput" placeholder="Cari informasi perangkat..." aria-label="Cari informasi perangkat">
+<section class="grid" id="infoGrid">
+ <article class="panel"><div class="panel-head"><h3>📱 Device</h3><span class="tag">DEVICE</span></div><div class="rows" id="deviceRows"></div></article>
+ <article class="panel"><div class="panel-head"><h3>⚙️ System & CPU</h3><span class="tag">SYSTEM</span></div><div class="rows" id="systemRows"></div></article>
+ <article class="panel"><div class="panel-head"><h3>🖥️ Display</h3><span class="tag">DISPLAY</span></div><div class="rows" id="displayRows"></div></article>
+ <article class="panel"><div class="panel-head"><h3>🔋 Battery</h3><span class="tag">POWER</span></div><div class="rows" id="batteryRows"></div></article>
+ <article class="panel"><div class="panel-head"><h3>🌐 Network</h3><span class="tag">NETWORK</span></div><div class="rows" id="networkRows"></div></article>
+ <article class="panel"><div class="panel-head"><h3>💾 Storage</h3><span class="tag">STORAGE</span></div><div class="rows" id="storageRows"></div></article>
+ <article class="panel"><div class="panel-head"><h3>🧩 Graphics & Browser</h3><span class="tag">BROWSER</span></div><div class="rows" id="graphicsRows"></div></article>
+ <article class="panel"><div class="panel-head"><h3>🌡️ Sensors & Thermal</h3><span class="tag">HARDWARE</span></div><div class="rows" id="sensorRows"></div></article>
+
+ <article class="panel"><div class="panel-head"><h3>🧠 Runtime & Memory</h3><span class="tag">RUNTIME</span></div><div class="rows" id="runtimeRows"></div></article>
+ <article class="panel"><div class="panel-head"><h3>🎮 GPU Details</h3><span class="tag">GRAPHICS</span></div><div class="rows" id="gpuRows"></div></article>
+ <article class="panel"><div class="panel-head"><h3>📡 Connectivity</h3><span class="tag">CONNECTION</span></div><div class="rows" id="connectivityRows"></div></article>
+ <article class="panel"><div class="panel-head"><h3>🎙️ Media Devices</h3><span class="tag">MEDIA</span></div><div class="rows" id="mediaRows"></div></article>
+ <article class="panel"><div class="panel-head"><h3>🧭 Sensor Support</h3><span class="tag">SENSORS</span></div><div class="rows" id="sensorSupportRows"></div></article>
+ <article class="panel"><div class="panel-head"><h3>🔐 Browser Permissions</h3><span class="tag">PRIVACY</span></div><div class="rows" id="permissionRows"></div></article>
+ <article class="panel"><div class="panel-head"><h3>🧪 Web Platform</h3><span class="tag">CAPABILITIES</span></div><div class="rows" id="platformRows"></div></article>
+</section>
+<footer>Device Analyzer<br>Owner & Developer: <b>Vidd</b><br>HTML-only scan: reads only information exposed by this browser. It cannot force access to restricted Android hardware, complete RAM/storage specs, CPU/GPU temperatures, or every physical sensor.</footer>
+</main>
+<div class="drawer-backdrop" id="backdrop"></div>
+<aside class="drawer" id="drawer" aria-label="Customize UI">
+ <div class="drawer-head"><h2>Customize appearance</h2><button class="btn" id="closeDrawer">✕</button></div>
+ <p>Pilih salah satu preset UI, lalu atur efeknya sesuai selera. Pilihan tema disimpan otomatis di perangkat ini.</p>
+ <div class="theme-list" id="themeList"></div>
+ <div class="custom">
+  <div class="panel-head"><h3>Fine tuning</h3><span class="tag">CUSTOM</span></div>
+  <div class="control"><label for="blurRange">Glass blur <span id="blurValue">22px</span></label><input id="blurRange" type="range" min="0" max="36" value="22"></div>
+  <div class="control"><label for="radiusRange">Corner radius <span id="radiusValue">24px</span></label><input id="radiusRange" type="range" min="8" max="36" value="24"></div>
+  <div class="control"><label for="accentColor">Accent color</label><input id="accentColor" type="color" value="#4778ee" style="width:100%;height:38px;border:0;background:transparent"></div>
+  <div class="control"><label for="densitySelect">Card spacing</label><select id="densitySelect"><option value="14">Comfortable</option><option value="9">Compact</option><option value="20">Spacious</option></select></div>
+  <button class="btn" id="resetBtn" style="width:100%">↺ Reset appearance</button>
+  <div class="notice">Pengaturan tampilan hanya mengubah desain halaman, bukan kemampuan membaca hardware. Data seperti suhu CPU, GPU, sensor fisik, dan detail RAM asli bisa dibatasi oleh browser.</div>
+ </div>
+</aside>
+<script>
+const themes=[
+ {id:'ios',name:'iOS Glass',desc:'Frosted glass, clean & elegant',colors:['#edf2fa','#ffffff','#4778ee']},
+ {id:'glass',name:'Crystal Glass',desc:'Blur lebih tebal dan transparan',colors:['#e8f0f8','#ffffff','#3986c9']},
+ {id:'midnight',name:'Midnight',desc:'Dark premium',colors:['#080d18','#19243a','#5da8ff']},
+ {id:'mono',name:'Mono Minimal',desc:'Hitam putih sederhana',colors:['#e9e9e9','#ffffff','#111111']},
+ {id:'cyber',name:'Cyber Neon',desc:'Futuristic neon glow',colors:['#090a16','#211b3d','#00e5ff']},
+ {id:'pastel',name:'Soft Pastel',desc:'Lembut dan colorful',colors:['#f8eff6','#ffffff','#d46aa5']},
+ {id:'material',name:'Material',desc:'Flat modern cards',colors:['#f1f3f8','#ffffff','#3569d4']},
+ {id:'forest',name:'Forest',desc:'Natural green tone',colors:['#eaf1eb','#ffffff','#287a55']},
+ {id:'comic',name:'Comic Ink',desc:'Bold black outlines & halftone',colors:['#fff3cf','#ffffff','#ffcf32']}
+];
+const $=id=>document.getElementById(id);
+const themesList=$('themeList');
+let currentData={};
+let settings={theme:'ios',blur:22,radius:24,accent:'#4778ee',gap:14};
+function renderThemes(){themesList.innerHTML=themes.map(t=>`<button class="theme-option ${settings.theme===t.id?'active':''}" data-theme="${t.id}"><span class="swatches">${t.colors.map(c=>`<i style="background:${c}"></i>`).join('')}</span><b>${t.name}</b><small>${t.desc}</small></button>`).join('');}
+function applySettings(){
+ document.body.dataset.theme=settings.theme;
+ document.documentElement.style.setProperty('--blur',settings.blur+'px');
+ document.documentElement.style.setProperty('--radius',settings.radius+'px');
+ document.documentElement.style.setProperty('--accent',settings.accent);
+ document.documentElement.style.setProperty('--accent2',settings.accent);
+ $('blurRange').value=settings.blur;$('radiusRange').value=settings.radius;$('accentColor').value=settings.accent;$('densitySelect').value=String(settings.gap);
+ $('blurValue').textContent=settings.blur+'px';$('radiusValue').textContent=settings.radius+'px';
+ document.querySelector('.grid').style.gap=settings.gap+'px';
+ renderThemes();try{localStorage.setItem('da-appearance',JSON.stringify(settings));}catch(e){}
+}
+try{const saved=JSON.parse(localStorage.getItem('da-appearance'));if(saved)settings={...settings,...saved};}catch(e){}
+function openDrawer(){ $('drawer').classList.add('show');$('backdrop').classList.add('show');}
+function closeDrawer(){ $('drawer').classList.remove('show');$('backdrop').classList.remove('show');}
+$('themeBtn').onclick=openDrawer;$('closeDrawer').onclick=closeDrawer;$('backdrop').onclick=closeDrawer;
+themesList.addEventListener('click',e=>{const b=e.target.closest('[data-theme]');if(!b)return;settings.theme=b.dataset.theme;applySettings();});
+$('blurRange').oninput=e=>{settings.blur=+e.target.value;applySettings();};
+$('radiusRange').oninput=e=>{settings.radius=+e.target.value;applySettings();};
+$('accentColor').oninput=e=>{settings.accent=e.target.value;applySettings();};
+$('densitySelect').onchange=e=>{settings.gap=+e.target.value;applySettings();};
+$('resetBtn').onclick=()=>{settings={theme:'ios',blur:22,radius:24,accent:'#4778ee',gap:14};applySettings();};
+applySettings();
+const ua=navigator.userAgent||'Unknown';
+const platform=navigator.userAgentData?.platform||navigator.platform||'Unknown';
+const browserName=(()=>{if(/Edg/i.test(ua))return 'Microsoft Edge';if(/Chrome/i.test(ua))return 'Chrome';if(/Firefox/i.test(ua))return 'Firefox';if(/Safari/i.test(ua))return 'Safari';return 'Unknown browser';})();
+function addRows(id,items){$(id).innerHTML=items.map(([k,v])=>`<div class="item"><span>${k}</span><b>${v??'Unavailable'}</b></div>`).join('');}
+function clean(v){return v===undefined||v===null||v===''?'Unavailable':String(v);}
+function esc(v){return String(v??'Unavailable').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function addRows(id,items){$(id).innerHTML=items.map(([k,v])=>`<div class="item"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');}
+function fmtBytes(n){if(!Number.isFinite(n))return 'Unavailable';const units=['B','KB','MB','GB','TB'];let i=0;while(n>=1024&&i<units.length-1){n/=1024;i++;}return n.toFixed(i?2:0)+' '+units[i];}
+function yesNo(v){return v?'Available':'Not exposed';}
+async function scan(){
+ $('scanState').textContent='● Scanning available device information…';
+ const ua=navigator.userAgent||'Unknown';
+ const platform=navigator.userAgentData?.platform||navigator.platform||'Unknown';
+ const conn=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+ let batteryInfo={},storageInfo={},high={},mediaInfo={},permissionInfo={},glInfo={};
+ try{if(navigator.getBattery){const b=await navigator.getBattery();batteryInfo={'Battery level':Math.round(b.level*100)+'%','Charging':b.charging?'Yes':'No','Charging time':Number.isFinite(b.chargingTime)?b.chargingTime+' sec':'Unavailable','Discharging time':Number.isFinite(b.dischargingTime)?b.dischargingTime+' sec':'Unavailable','Battery API':'Available'};}else batteryInfo={'Battery API':'Not supported by this browser'};}catch(e){batteryInfo={'Battery API':'Blocked / unavailable'};}
+ try{if(navigator.storage?.estimate){const s=await navigator.storage.estimate();storageInfo={'Origin storage used':fmtBytes(s.usage),'Origin storage quota':fmtBytes(s.quota),'Usage ratio':s.quota?((s.usage||0)/s.quota*100).toFixed(2)+'%':'Unavailable'};}}catch(e){}
+ try{if(navigator.userAgentData?.getHighEntropyValues)high=await navigator.userAgentData.getHighEntropyValues(['architecture','bitness','model','platformVersion','uaFullVersion','fullVersionList','wow64']);}catch(e){}
+ try{if(navigator.mediaDevices?.enumerateDevices){const ds=await navigator.mediaDevices.enumerateDevices();mediaInfo={'Total media devices':ds.length,'Audio input devices':ds.filter(x=>x.kind==='audioinput').length,'Audio output devices':ds.filter(x=>x.kind==='audiooutput').length,'Video input devices':ds.filter(x=>x.kind==='videoinput').length,'Device labels':'May require permission'};}}catch(e){mediaInfo={'Media devices':'Permission / browser restricted'};}
+ const permNames=['camera','microphone','geolocation','notifications','clipboard-read'];
+ for(const name of permNames){try{const r=await navigator.permissions.query({name});permissionInfo[name]=r.state;}catch(e){permissionInfo[name]='Not supported';}}
+ try{
+  const c=document.createElement('canvas'),gl=c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl');
+  if(gl){const ext=gl.getExtension('WEBGL_debug_renderer_info');glInfo={'WebGL version':gl.getParameter(gl.VERSION),'GLSL version':gl.getParameter(gl.SHADING_LANGUAGE_VERSION),'GPU vendor':ext?gl.getParameter(ext.UNMASKED_VENDOR_WEBGL):gl.getParameter(gl.VENDOR),'GPU renderer':ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),'Max texture size':gl.getParameter(gl.MAX_TEXTURE_SIZE)+' px','Max renderbuffer size':gl.getParameter(gl.MAX_RENDERBUFFER_SIZE)+' px'};}else glInfo={'WebGL':'Unavailable'}; 
+ }catch(e){glInfo={'WebGL details':'Blocked'};}
+ const perfMem=performance.memory||{};
+ const screenInfo={'Resolution':screen.width+' × '+screen.height,'Available resolution':screen.availWidth+' × '+screen.availHeight,'Pixel ratio':window.devicePixelRatio,'Color depth':screen.colorDepth+' bit','Pixel depth':screen.pixelDepth+' bit','Orientation':screen.orientation?.type||'Unavailable','Refresh rate':'Not exposed by standard browser API'};
+ const deviceInfo={'Platform':platform,'Model (browser hint)':high.model||'Not exposed','Architecture':high.architecture||'Not exposed','Bitness':high.bitness||'Not exposed','User agent':ua,'Browser vendor':navigator.vendor||'Unavailable','Language':navigator.language,'Languages':(navigator.languages||[]).join(', '),'Cookies enabled':navigator.cookieEnabled?'Yes':'No','Do Not Track':navigator.doNotTrack||'Unspecified','Online':navigator.onLine?'Yes':'No'};
+ const systemInfo={'CPU logical cores':navigator.hardwareConcurrency||'Not exposed','RAM estimate':navigator.deviceMemory?navigator.deviceMemory+' GB (approximate)':'Not exposed','Platform version':high.platformVersion||'Not exposed','UA full version':high.uaFullVersion||'Not exposed','Full browser versions':(high.fullVersionList||[]).map(x=>x.brand+' '+x.version).join(' · ')||'Not exposed','Touch points':navigator.maxTouchPoints??0,'WebAssembly':yesNo(typeof WebAssembly!=='undefined')};
+ const networkInfo={'Connection type':conn?.type||'Not exposed','Effective connection':conn?.effectiveType||'Not exposed','Downlink estimate':conn?.downlink?conn.downlink+' Mbps':'Not exposed','RTT estimate':conn?.rtt?conn.rtt+' ms':'Not exposed','Data saver':conn? (conn.saveData?'Enabled':'Disabled'):'Not exposed','Online status':navigator.onLine?'Online':'Offline'};
+ const runtimeInfo={'JS heap used':perfMem.usedJSHeapSize?fmtBytes(perfMem.usedJSHeapSize):'Not exposed','JS heap total':perfMem.totalJSHeapSize?fmtBytes(perfMem.totalJSHeapSize):'Not exposed','JS heap limit':perfMem.jsHeapSizeLimit?fmtBytes(perfMem.jsHeapSizeLimit):'Not exposed','Hardware concurrency':navigator.hardwareConcurrency||'Not exposed','Service Worker':yesNo('serviceWorker' in navigator),'Web Worker':yesNo(typeof Worker!=='undefined'),'WebSocket':yesNo(typeof WebSocket!=='undefined')};
+ const sensorInfo={'Accelerometer API':yesNo('Accelerometer' in window),'Gyroscope API':yesNo('Gyroscope' in window),'Magnetometer API':yesNo('Magnetometer' in window),'Ambient light API':yesNo('AmbientLightSensor' in window),'Proximity sensor API':'No standard web API','Sensor inventory':'Browser cannot enumerate all physical sensors','Live sensor readings':'Requires supported API, secure context and permission'};
+ const platformInfo={'WebGL':yesNo(!!glInfo['WebGL version']),'WebGL2':yesNo(!!document.createElement('canvas').getContext('webgl2')),'WebGPU':yesNo(!!navigator.gpu),'Bluetooth API':yesNo('bluetooth' in navigator),'USB API':yesNo('usb' in navigator),'NFC API':yesNo('NDEFReader' in window),'Vibration API':yesNo('vibrate' in navigator),'Wake Lock API':yesNo('wakeLock' in navigator),'Share API':yesNo('share' in navigator),'Geolocation API':yesNo('geolocation' in navigator)};
+ currentData={device:deviceInfo,system:systemInfo,display:screenInfo,battery:batteryInfo,network:networkInfo,storage:{...storageInfo,'Persistent storage API':yesNo(!!navigator.storage?.persist),'Storage estimate':'Browser origin quota, not full disk capacity'},graphics:{'WebGL support':getWebGL(),'WebGPU support':yesNo(!!navigator.gpu),'Browser':browserName},gpu:glInfo,runtime:runtimeInfo,connectivity:networkInfo,media:mediaInfo,sensorSupport:sensorInfo,permissions:permissionInfo,platform:platformInfo,thermal:{'CPU temperature':'Not exposed by standard browser API','GPU temperature':'Not exposed by standard browser API','Battery temperature':'Not exposed by standard browser API'}};
+ $('deviceTitle').textContent=platform==='Unknown'?'Your device':platform;
+ $('deviceSubtitle').textContent=browserName+' · '+(navigator.onLine?'Connected':'Offline')+' · '+screen.width+'×'+screen.height+' display';
+ $('sPlatform').textContent=platform;$('sCpu').textContent=navigator.hardwareConcurrency||'—';$('sRam').textContent=navigator.deviceMemory?navigator.deviceMemory+' GB*':'—';$('sScreen').textContent=screen.width+'×'+screen.height;
+ addRows('deviceRows',Object.entries(deviceInfo));addRows('systemRows',Object.entries(systemInfo));addRows('displayRows',Object.entries(screenInfo));addRows('batteryRows',Object.entries(batteryInfo));addRows('networkRows',Object.entries(networkInfo));addRows('storageRows',Object.entries(currentData.storage));addRows('graphicsRows',Object.entries(currentData.graphics));addRows('sensorRows',Object.entries(currentData.thermal));addRows('runtimeRows',Object.entries(runtimeInfo));addRows('gpuRows',Object.entries(glInfo));addRows('connectivityRows',Object.entries(networkInfo));addRows('mediaRows',Object.entries(mediaInfo));addRows('sensorSupportRows',Object.entries(sensorInfo));addRows('permissionRows',Object.entries(permissionInfo));addRows('platformRows',Object.entries(platformInfo));
+ $('scanState').textContent='● Scan completed · '+new Date().toLocaleTimeString('id-ID')+' · browser-accessible data';
+}
+function getWebGL(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'))?'Available':'Unavailable';}catch(e){return 'Unavailable';}}
+$('scanBtn').onclick=scan;
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({app:'Device Analyzer',owner:'Vidd',createdAt:new Date().toISOString(),data:currentData,appearance:settings},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='device-analyzer-report.json';a.click();URL.revokeObjectURL(a.href);};
+$('searchInput').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#infoGrid .panel').forEach(card=>{card.style.display=card.textContent.toLowerCase().includes(q)?'':'none';});});
+scan();
+</script>
+</body>
+</html>
